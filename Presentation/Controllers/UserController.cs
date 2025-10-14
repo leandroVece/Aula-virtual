@@ -104,6 +104,7 @@ public class UserController : ControllerBase
         catch (Exception ex)
         {
             Log.Error(ex, "Error en RefreshToken");
+            DeleteCookies();
             return StatusCode(500, new ApiResponse<object> { Status = "error", Message = ex.Message, Data = null });
         }
     }

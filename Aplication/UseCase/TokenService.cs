@@ -8,6 +8,7 @@ using Application.ingoing;
 
 using Application.outgoing;
 using Application.Interface;
+using Domain.Entities;
 
 
 namespace Infrastructure.Persistence;
@@ -71,16 +72,8 @@ public class TokenService : ITokenService
         return principal;
     }
 
-    public async Task<string> RenewAccessTokenAsync(string token)
+    public async Task<string> RenewAccessTokenAsync(IUser user)
     {
-
-        var idUser = await _userTokenManager.GetIdUserByTokenAsync(token);
-        if (idUser == null)
-            return null;
-
-        var user = await _user.GetUserById(idUser.Value);
-        if (user == null)
-            return null;
         var claims = await _user.AddClaimForUser(user);
 
         return GetToken(claims).ToString();

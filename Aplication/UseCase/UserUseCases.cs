@@ -23,6 +23,7 @@ public class UserUseCases : IUserUseCases
 
     private readonly ITokenService _tokenService;
 
+
     private readonly IConfiguration _configuration;
 
     // private readonly IUserConsentsRepository _userConsents;
@@ -46,6 +47,7 @@ public class UserUseCases : IUserUseCases
         _TokenManager = userTokenManager;
         _tokenService = tokenService;
         _configuration = configuration;
+
     }
 
     public async Task<TokenType> LoginAsync(LoginUser data)
@@ -61,15 +63,16 @@ public class UserUseCases : IUserUseCases
                 // Si requiere 2FA, retorna null y el controlador puede manejar el mensaje
                 return null;
             }
-            var claims = await _userRepository.AddClaimForUser(user.Item1);
-            var response = _tokenService.GetToken(claims);
-            var TokenRefresh = _tokenService.GenerateRefreshToken();
-            await _TokenManager.SetRefreshTokenAsync(user.Item1, TokenRefresh);
-            return new TokenType()
-            {
-                TokenAccess = new JwtSecurityTokenHandler().WriteToken(response),
-                TokenRefresh = TokenRefresh,
-            };
+            // var claims = await _userRepository.AddClaimForUser(user.Item1);
+            // var response = _tokenService.GetToken(claims);
+            // var TokenRefresh = _tokenService.GenerateRefreshToken();
+            // await _TokenManager.SetRefreshTokenAsync(user.Item1, TokenRefresh);
+            // return new TokenType()
+            // {
+            //     TokenAccess = new JwtSecurityTokenHandler().WriteToken(response),
+            //     TokenRefresh = TokenRefresh,
+            // };
+            return await SaveTokens(user.Item1);
         }
         throw new Exception("Usuario o contraseña incorrectos");
     }
@@ -82,23 +85,27 @@ public class UserUseCases : IUserUseCases
             var isValid = await _userRepository.Verify2FA(user, data.Token);
             if (isValid)
             {
-                var claims = await _userRepository.AddClaimForUser(user);
-                var response = _tokenService.GetToken(claims);
-                var TokenRefresh = _tokenService.GenerateRefreshToken();
-                await _TokenManager.SetRefreshTokenAsync(user, TokenRefresh);
-                return new TokenType()
-                {
-                    TokenAccess = new JwtSecurityTokenHandler().WriteToken(response),
-                    TokenRefresh = TokenRefresh,
-                };
+                // var claims = await _userRepository.AddClaimForUser(user);
+                // var response = _tokenService.GetToken(claims);
+                // var TokenRefresh = _tokenService.GenerateRefreshToken();
+                // await _TokenManager.SetRefreshTokenAsync(user, TokenRefresh);
+                // return new TokenType()
+                // {
+                //     TokenAccess = new JwtSecurityTokenHandler().WriteToken(response),
+                //     TokenRefresh = TokenRefresh,
+                // };
+                return await SaveTokens(user);
             }
         }
         throw new Exception("Token inválido o usuario incorrecto");
     }
 
-    public async Task<string?> RefreshTokenAsync(string tokens)
+    public async Task<string?> RefreshTokenAsync(string token)
     {
-        var jwt = await _tokenService.RenewAccessTokenAsync(tokens);
+        var res = await IsTokenExpiry(token);
+        if (res.Item1) throw new Exception("Token Expirado");
+
+        var jwt = await _tokenService.RenewAccessTokenAsync(res.Item2!);
         if (jwt != null)
         {
             return jwt;
@@ -198,6 +205,7 @@ public class UserUseCases : IUserUseCases
     }
 
 
+
     // public async Task<UserPerfil> getPerfil(string id)
     // {
     //     var res = await _userRepository.GetUserPerfil(id);
@@ -217,5 +225,40 @@ public class UserUseCases : IUserUseCases
         var message = new Message(new string[] { email! }, "Confirmar Email por el link", htmlBody!) { IsHtml = true };
         return message;
     }
+
+    private async Task<TokenType> SaveTokens(IUser user)
+    {
+        var daysExpiry = DateTime.Now.AddDays(int.Parse(_configuration["JWT: TokenRefreshInDays"]));
+        var claims = await _userRepository.AddClaimForUser(user);
+        var response = _tokenService.GetToken(claims);
+        var TokenRefresh = _tokenService.GenerateRefreshToken();
+        await _TokenManager.SetRefreshTokenAsync(user, TokenRefresh);
+        await _TokenManager.SetRefreshTokenExpiryAsync(user, daysExpiry);
+
+        return new TokenType()
+        {
+            TokenAccess = new JwtSecurityTokenHandler().WriteToken(response),
+            TokenRefresh = TokenRefresh,
+        };
+
+    }
+
+    private async Task<(bool, IUser?)> IsTokenExpiry(string token)
+    {
+        var idUser = await _TokenManager.GetIdUserByTokenAsync(token);
+        if (idUser == null)
+            return (true, null);
+
+        var user = await _userRepository.GetUserById(idUser.Value);
+        var expiry = await _TokenManager.GetRefreshTokenExpiryAsync(user);
+
+        if (expiry <= DateTime.Now)
+        {
+            return (false, user);
+        }
+        return (true, null);
+    }
+
+
 
 }

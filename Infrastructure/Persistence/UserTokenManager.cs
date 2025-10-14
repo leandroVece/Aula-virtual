@@ -18,6 +18,21 @@ public class UserTokenManager : IUserTokenManager
         _userManager = userManager;
         _context = context;
     }
+    public async Task<Guid?> GetIdUserByTokenAsync(string token)
+    {
+        var appUser = await _context.UserTokens.Where(x => x.Value == token).FirstOrDefaultAsync();
+        return appUser != null
+            ? appUser.UserId
+            : null;
+    }
+    public async Task<string?> GetRefreshTokenAsync(IUser user)
+    {
+        var appUser = await _userManager.FindByIdAsync(user.Id.ToString());
+        return appUser != null
+            ? await _userManager.GetAuthenticationTokenAsync(appUser, "MyApp", "RefreshToken")
+            : null;
+    }
+
 
     public async Task SetRefreshTokenAsync(IUser user, string token)
     {
@@ -27,21 +42,6 @@ public class UserTokenManager : IUserTokenManager
         {
             await _userManager.SetAuthenticationTokenAsync(appUser, "MyApp", "RefreshToken", token);
         }
-    }
-
-    public async Task<string?> GetRefreshTokenAsync(IUser user)
-    {
-        var appUser = await _userManager.FindByIdAsync(user.Id.ToString());
-        return appUser != null
-            ? await _userManager.GetAuthenticationTokenAsync(appUser, "MyApp", "RefreshToken")
-            : null;
-    }
-    public async Task<Guid?> GetIdUserByTokenAsync(string token)
-    {
-        var appUser = await _context.UserTokens.Where(x => x.Value == token).FirstOrDefaultAsync();
-        return appUser != null
-            ? appUser.UserId
-            : null;
     }
 
     public async Task SetRefreshTokenExpiryAsync(IUser user, DateTime expiry)
