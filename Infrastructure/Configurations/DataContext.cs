@@ -11,11 +11,11 @@ namespace Infrastructure.Configurations;
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
 {
 
-
     public DbSet<Location> Locations { get; set; }
     public DbSet<UserPerfile> UserPerfiles { get; set; }
     public DbSet<ApplicationUser> User { get; set; }
-    // public virtual DbSet<ApplicationUser> UserTokens { get; set; }
+    public DbSet<Course> Courses { get; set; }
+    public DbSet<VideoMetadata> Videos { get; set; }
 
 
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
@@ -53,6 +53,25 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .HasForeignKey<ApplicationUser>(a => a.IdUserPerfile)
             .OnDelete(DeleteBehavior.Cascade);
 
+        });
+
+        builder.Entity<Course>(c =>
+        {
+            c.HasKey(x => x.Id);
+
+            c.Property(x => x.Id).ValueGeneratedOnAdd();
+            c.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId);
+        });
+
+        builder.Entity<VideoMetadata>(v =>
+        {
+            v.HasKey(x => x.Id);
+
+            v.Property(x => x.Id).ValueGeneratedOnAdd();
+            v.HasOne(v => v.Course)
+                .WithMany(c => c.Videos)
+                .HasForeignKey(c => c.CursoId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         base.OnModelCreating(builder);
