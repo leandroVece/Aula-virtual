@@ -7,11 +7,10 @@ using System.Security.Cryptography;
 using Application.ingoing;
 
 using Application.outgoing;
-using Application.Interface;
 using Domain.Entities;
 
 
-namespace Infrastructure.Persistence;
+namespace Infrastructure.UseCase;
 
 
 public class TokenService : ITokenService

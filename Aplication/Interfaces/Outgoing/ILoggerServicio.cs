@@ -1,5 +1,5 @@
 
-
+namespace Application.outgoing;
 public interface ILoggerServices
 {
     void LogInformacion(string mensaje);

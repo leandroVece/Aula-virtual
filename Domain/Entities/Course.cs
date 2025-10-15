@@ -21,5 +21,5 @@ public class Course
 
     public ICollection<VideoMetadata> Videos { get; set; } = new List<VideoMetadata>();
 
-    public virtual IUser User { get; set; }
+    // public virtual IUser User { get; set; }
 }

@@ -12,7 +12,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
 {
 
     public DbSet<Location> Locations { get; set; }
-    public DbSet<UserPerfile> UserPerfiles { get; set; }
+    public DbSet<UserPorfile> UserPerfiles { get; set; }
     public DbSet<ApplicationUser> User { get; set; }
     public DbSet<Course> Courses { get; set; }
     public DbSet<VideoMetadata> Videos { get; set; }
@@ -30,12 +30,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             loc.Property(l => l.Name).HasMaxLength(100).IsRequired();
         });
 
-        builder.Entity<UserPerfile>(up =>
+        builder.Entity<UserPorfile>(up =>
         {
             up.HasKey(u => u.Id);
             up.Property(u => u.Name).HasMaxLength(80).IsRequired();
             up.Property(u => u.LastName).HasMaxLength(80).IsRequired();
             up.Property(u => u.Bio).HasMaxLength(500);
+
+
         });
 
         builder.Entity<ApplicationUser>(au =>
@@ -48,7 +50,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany()
             .HasForeignKey(a => a.IdLocation);
 
-            au.HasOne(a => a.UserPerfile)
+            au.HasOne(a => a.UserPorfile)
             .WithOne()
             .HasForeignKey<ApplicationUser>(a => a.IdUserPerfile)
             .OnDelete(DeleteBehavior.Cascade);
@@ -60,7 +62,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             c.HasKey(x => x.Id);
 
             c.Property(x => x.Id).ValueGeneratedOnAdd();
-            c.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId);
+            c.HasOne<ApplicationUser>()
+                .WithMany(u => u.Courses)
+                .HasForeignKey(c => c.UserId);
+
         });
 
         builder.Entity<VideoMetadata>(v =>

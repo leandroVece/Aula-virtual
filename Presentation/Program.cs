@@ -1,5 +1,6 @@
 using AutoMapper;
 using Infrastructure.Configurations;
+using Microsoft.AspNetCore.Mvc;
 using Serilog;
 
 try
@@ -10,6 +11,33 @@ try
     // Add services to the container.
     // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     builder.Services.AddOpenApi();
+
+    // builder.WebHost.ConfigureKestrel(options =>
+    // {
+    //     // Establece el tamaño máximo del cuerpo de la solicitud en 500 MB (en bytes)
+    //     // 524288000 Bytes = 500 * 1024 * 1024
+    //     options.Limits.MaxRequestBodySize = 524288000;
+    // });
+
+    builder.Services.AddControllers(options =>
+    {
+        // Aumenta el límite de tamaño de la data multipart/form-data.
+        // 524288000 bytes = 500 MB
+        options.Filters.Add(new RequestSizeLimitAttribute(524288000));
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Sobreescribe el límite de la longitud del cuerpo multipart
+        options.DisableImplicitFromServicesParameters = true;
+    });
+
+    // También debes configurar el límite máximo del cuerpo de la solicitud en la configuración del formulario
+    builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+    {
+        // Establece el límite del cuerpo de la solicitud multipart, por ejemplo, 500 MB.
+        // El valor debe ser mayor o igual al que estableciste con [RequestSizeLimit].
+        options.MultipartBodyLengthLimit = 524288000;
+    });
 
 
     builder.Host.UseSerilog((ctx, lc) =>

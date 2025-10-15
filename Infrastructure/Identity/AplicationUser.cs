@@ -10,7 +10,8 @@ public class ApplicationUser : IdentityUser<Guid>, IUser
     public int IdLocation { get; set; }
 
     public virtual Location Location { get; set; }
-    public virtual UserPerfile? UserPerfile { get; set; }
+    public virtual UserPorfile? UserPorfile { get; set; }
+    public virtual ICollection<Course> Courses { get; set; } = new List<Course>();
 
     public ApplicationUser()
     {
